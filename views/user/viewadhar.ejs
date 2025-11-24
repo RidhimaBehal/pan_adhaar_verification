@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aadhar Details</title>
+    <%- include('../partials/headerfiles') %>
+
+    <!-- ✅ Include XLSX library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- ✅ Include FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f9fc;
+            margin: 0;
+            padding: 0;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+
+        .card-header .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            margin: 0;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #ddd;
+            font-size: 15px;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f0f4f7;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        .export-btn {
+            margin-top: 10px;
+            background: #27ae60;
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .export-btn i {
+            margin-right: 5px;
+        }
+
+        .export-btn:hover {
+            background: #1f8e4e;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 10px;
+            }
+
+            .card-header .row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .col-md-2 {
+                width: 100%;
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body onload="getAadharData()">
+<%- include('../partials/usersidebar') %>
+
+<div class="main-content">
+    <div class="dashboard-main-body">
+        <div class="card basic-data-table">
+            <div class="table-responsive">
+                <div class="card-header">
+                    <div class="row">
+                        <!-- Title Column -->
+                        <div class="col-md-10 col-sm-12">
+                            <h5 class="card-title mb-0">AADHAR Details</h5>
+                        </div>
+
+                        <!-- Search Column -->
+                        <div class="col-md-2 col-sm-12">
+                            <input type="text" id="searchAadharInput" class="form-control" placeholder="Search..." onkeyup="filterAadharTable()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-hover bordered-table" id="aadharTable">
+                        <thead>
+                        <tr>
+                            <th>Sr. No</th>
+                            <th>Front Photo</th>
+                            <th>Back Photo</th>
+                            <th>Aadhar Number</th>
+                            <th>Name</th>
+                            <th>DOB</th>
+                            <th>Gender</th>
+                            <th>Address</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+
+                    <!-- Export Button with Icon -->
+                    <button class="export-btn" onclick="exportAadharExcel()">
+                        <i class="fas fa-file-excel"></i> Export Aadhar Table
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footerfiles') %>
+
+<script>
+    // ✅ Global variable to hold records
+    let aadharRecords = [];
+
+    // ✅ Fetch Aadhaar Data
+    async function getAadharData() {
+        const response = await fetch("/users/getadhardata");
+        const result = await response.json();
+        aadharRecords = result.data || []; // ✅ Update global variable
+
+        // ✅ Filter only valid Aadhaar numbers
+        aadharRecords = aadharRecords.filter(record => {
+            const adhaar = record.adhaarnumber ? record.adhaarnumber.trim() : "";
+            return (
+                adhaar !== "" &&
+                adhaar.toUpperCase() !== "N/A" &&
+                /^\d{12}$/.test(adhaar) // only 12-digit numeric Aadhaar numbers allowed
+            );
+        });
+
+        console.log("✅ Filtered Aadhaar Records:", aadharRecords);
+        renderAadharTable(aadharRecords);
+    }
+
+    // ✅ Render Table
+    function renderAadharTable(records) {
+        let html = "";
+        let srno = 1;
+
+        if (records.length === 0) {
+            html = `<tr><td colspan="6" style="text-align:center; color:#888;">No valid Aadhaar records found</td></tr>`;
+        } else {
+            for (const x of records) {
+                html += `
+                    <tr>
+                        <td>${srno++}</td>
+  <td><a href="${x.adhaarfront}" target="_blank"><img src="${x.adhaarfront}"  style="height: 200px ; width: 200px " ></a></td>
+  <td><a href="${x.adhaarback}" target="_blank"><img src="${x.adhaarback}" style="height: 200px ; width: 200px " ></a></td>
+                        <td>${x.adhaarnumber || "N/A"}</td>
+                        <td>${x.name || "N/A"}</td>
+                        <td>${x.dateofbirth || "N/A"}</td>
+                        <td>${x.gender || "N/A"}</td>
+                        <td>${x.address || "N/A"}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        document.querySelector("#aadharTable tbody").innerHTML = html;
+    }
+
+    // ✅ Search / Filter Table
+    function filterAadharTable() {
+        const searchValue = document.getElementById("searchAadharInput").value.toLowerCase();
+
+        const filtered = aadharRecords.filter(item =>
+            (item.adhaarnumber && item.adhaarnumber.toLowerCase().includes(searchValue)) ||
+            (item.name && item.name.toLowerCase().includes(searchValue)) ||
+            (item.dateofbirth && item.dateofbirth.toLowerCase().includes(searchValue)) ||
+            (item.gender && item.gender.toLowerCase().includes(searchValue)) ||
+            (item.address && item.address.toLowerCase().includes(searchValue))
+        );
+
+        renderAadharTable(filtered);
+    }
+
+    function exportAadharExcel() {
+        // ✅ Prepare data for Excel without front/back photos
+        const dataForExcel = aadharRecords.map((record, index) => ({
+            "Sr. No": index + 1,
+            "Aadhar Number": record.adhaarnumber || "N/A",
+            "Name": record.name || "N/A",
+            "DOB": record.dateofbirth || "N/A",
+            "Gender": record.gender || "N/A",
+            "Address": record.address || "N/A"
+        }));
+
+        // ✅ Convert JSON to worksheet
+        const ws = XLSX.utils.json_to_sheet(dataForExcel);
+
+        // ✅ Create workbook and append worksheet
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Aadhar Details");
+
+        // ✅ Write Excel file
+        XLSX.writeFile(wb, "Aadhar_Details.xlsx");
+    }
+
+</script>
+</body>
+</html>

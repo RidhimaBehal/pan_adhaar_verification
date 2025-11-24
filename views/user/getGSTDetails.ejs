@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+    <%- include('../partials/headerfiles') %>
+    <style>
+        body {
+            background: linear-gradient(180deg, #f9fbff, #f4f8ff);
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            padding: 30px;
+            color: #212529;
+        }
+
+        /* Header */
+        .dashboard-main-body h6 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Breadcrumbs */
+        ul li {
+            color: var(--muted);
+        }
+
+        /* Card for PAN display */
+        .card {
+            background: #e8f2ff;
+            border: 2px solid #0d6efd;
+            border-radius: var(--radius);
+            box-shadow: var(--soft-shadow);
+            padding: 22px 28px;
+            margin-bottom: 28px;
+        }
+
+        .card h2 {
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: #0a2a5e;
+        }
+
+        .highlight {
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* GST Details header */
+        .card-wrap h2 {
+            font-size: 1.5rem !important;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: #0a2a5e;
+            text-shadow: 0 2px 6px rgba(13, 110, 253, 0.15);
+        }
+
+        /* GST grid layout */
+        .gst-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 22px;
+        }
+
+        /* GST cards */
+        .gst-box {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--soft-shadow);
+            padding: 20px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            border-left: 6px solid transparent;
+        }
+
+        .gst-box:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Active and Cancelled styles */
+        .gst-active {
+            background: #eaffea;
+            border-left-color: var(--success);
+        }
+
+        .gst-cancelled {
+            background: #ffeaea;
+            border-left-color: #ff0000;
+        }
+
+        .gst-active {
+            border-left-color: #4CAF50;
+        }
+
+        .gst-detail {
+            margin-bottom: 6px;
+            font-size: 15px;
+        }
+
+        .gst-detail strong {
+            color: #000;
+        }
+
+        .gst-detail:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Status badges */
+        .gst-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .gst-status.active {
+            background: var(--success);
+        }
+
+        .gst-status.cancelled {
+            background: var(--danger);
+        }
+
+        /* PAN Result Box */
+        #panResult {
+            margin-top: 20px;
+            padding: 18px;
+            background: #f0f8ff;
+            border: 2px solid var(--primary);
+            border-radius: var(--radius);
+            /*display: none;*/
+        }
+
+        @media (max-width: 768px) {
+            .card h2 {
+                font-size: 1.6rem;
+            }
+
+            .gst-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body onload="loadGSTDetails()">
+<%- include('../partials/usersidebar') %>
+
+
+
+
+<main class="dashboard-main">
+    <%- include('../partials/userheader') %>
+    <!-- Main HTML Structure -->
+    <div class="dashboard-main-body">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
+            <h6 class="fw-semibold mb-0">Extract GST Details</h6>
+            <ul class="d-flex align-items-center gap-2 list-unstyled mb-0">
+                <li class="fw-medium">
+                    <a href="/users" class="d-flex align-items-center gap-1 text-decoration-none text-muted">
+                        <iconify-icon icon="solar:home-smile-angle-outline" class="icon text-lg"></iconify-icon>
+                        Dashboard
+                    </a>
+                </li>
+                <li>-</li>
+                <li class="fw-medium text-dark">Extract GST Details</li>
+            </ul>
+        </div>
+
+        <div class="row gy-4">
+            <div class="col-lg-12">
+                <!-- PAN Number -->
+                <div class="card">
+                    <h4>
+                        PAN Number - <span class="highlight" id="panNumber"><%= pan %></span>
+                    </h4 >
+                </div>
+                <!-- GST List -->
+                <div class="card-wrap">
+                    <h2>GST Details</h2>
+                    <div class="gst-grid" id="gstList">
+                        <h6 class="text-center">Loading....
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </h6>
+                        <!-- GST cards will be dynamically inserted here -->
+                    </div>
+                </div>
+                <!-- PAN Result -->
+                <div id="panResult">
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <%- include('../partials/footer') %>
+</main>
+<%- include('../partials/footerfiles') %>
+</body>
+<script>
+    async function loadGSTDetails() {
+        const pan = document.getElementById("panNumber").innerText.trim();
+        const state_code = '03';
+        const gstContainer = document.getElementById("gstList");
+        const resultDiv = document.getElementById("panResult");
+        const formData = new FormData();
+        formData.append('pan', pan);
+        formData.append('state_code', state_code);
+        try {
+            const res = await fetch("/users/getgstbypan", {
+                method: "POST",
+                // headers: { "Content-Type": "application/json" },
+                body: formData
+            });
+            const response = await res.json();
+            // console.log(response);
+            if (!response.gst_records || response.gst_records.length === 0) {
+                gstContainer.innerHTML = "<p>No GST numbers found for this PAN.</p>";
+                resultDiv.style.display = "block";
+                return;
+            }
+            // Loop through gst_records array
+            gstContainer.innerHTML = response.gst_records.map(record => {
+                return `
+                <div class="gst-box ${record.sts && record.sts.toLowerCase() === "active" ? "gst-active" : "gst-cancelled"}">
+                    <div class="gst-detail"><strong>PAN:</strong> ${response.pan}</div>
+                    <div class="gst-detail"><strong>GSTIN:</strong> ${record.gstin}</div>
+                    <div class="gst-detail"><strong>Legal Name:</strong> ${record.lgnm || "N/A"}</div>
+                    <div class="gst-detail"><strong>Trade Name:</strong> ${record.tradeNam || "N/A"}</div>
+                    <div class="gst-detail"><strong>Division Code:</strong> ${record.stjCd || "N/A"}</div>
+                    <div class="gst-detail"><strong>Division Name:</strong> ${record.stj || "N/A"}</div>
+                    <div class="gst-detail"><strong>Status:</strong> ${record.sts || "N/A"} ${record.sts && record.sts.toLowerCase() === "active" ? "✅" : "❌"}</div>
+                    <div class="gst-detail"><strong>eInvoice Status:</strong> ${record.einvoiceStatus || "N/A"}</div>
+                </div>
+            `;
+            }).join("");
+
+            resultDiv.style.display = "block";
+
+        } catch (err) {
+            console.error("Error fetching GST numbers:", err);
+            gstContainer.innerHTML = "<p style='color:red'>Error fetching GST numbers.</p>";
+            resultDiv.style.display = "block";
+        }
+    }
+
+
+    // On page load
+    // document.addEventListener("DOMContentLoaded", loadGSTDetails);
+</script>
+</html>

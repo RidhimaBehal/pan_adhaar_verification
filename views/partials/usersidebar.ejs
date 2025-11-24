@@ -1,0 +1,110 @@
+<aside class="sidebar">
+    <button type="button" class="sidebar-close-btn">
+        <iconify-icon icon="radix-icons:cross-2"></iconify-icon>
+    </button>
+
+    <div>
+        <a href="index.html" class="sidebar-logo">
+            <img src="/assets/images/CA-India.jpg" alt="site logo" class="light-logo" style="margin-left: 70px">
+            <img src="/assets/images/CA-India.jpg" alt="site logo" class="dark-logo">
+            <img src="/assets/images/logo-icon.png" alt="site logo" class="logo-icon">
+        </a>
+        <!-- Stylish name below logo -->
+        <p class="ca-name"><i><b>CA Gurveen Narang</b></i></p>
+    </div>
+
+    <div class="sidebar-menu-area">
+        <ul class="sidebar-menu" id="sidebar-menu">
+            <li>
+                <a href="/users/userdashboard">
+                    <iconify-icon icon="mdi:magnify" class="menu-icon"></iconify-icon>
+                    <span>Search Pan And Adhaar</span>
+                </a>
+            </li>
+            <li>
+                <a href="/users/extractPAN">
+                    <iconify-icon icon="mdi:card-account-details-outline" class="menu-icon"></iconify-icon>
+                    <span>Extract PAN and AADHAR</span>
+                </a>
+            </li>
+            <li>
+                <a href="/users/viewpan">
+                    <iconify-icon icon="solar:calendar-outline" class="menu-icon"></iconify-icon>
+                    <span>View PAN</span>
+                </a>
+            </li>
+            <li>
+                <a href="/users/viewgst">
+                    <iconify-icon icon="solar:calendar-outline" class="menu-icon"></iconify-icon>
+                    <span>View Gstin</span>
+                </a>
+            </li>
+            <li>
+                <a href="/users/viewadhar">
+                    <iconify-icon icon="solar:calendar-outline" class="menu-icon"></iconify-icon>
+                    <span>View AADHAR</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Logout Icon at the bottom -->
+    <div style="margin-top: auto; padding: 20px; text-align: center;">
+        <a href="/users/logout" title="Logout"
+           style="display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 45px;
+          height: 45px;
+          background-color: #e63946;
+          color: white;
+          border-radius: 50%;
+          text-decoration: none;
+          transition: 0.3s;
+          float: left;">
+            <iconify-icon icon="mdi:logout" width="24" height="24"></iconify-icon>
+        </a>
+    </div>
+</aside>
+
+<!-- Font import -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+
+<style>
+    .sidebar {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+    }
+    .sidebar a:hover {
+        opacity: 0.9;
+    }
+    .sidebar a[title="Logout"]:hover {
+        background-color: #c82333;
+    }
+
+    /* Enhanced & Professional CA name style */
+    .ca-name {
+        text-align: center;
+        font-family: 'Playfair Display', serif;
+        font-style: italic;
+        font-weight: 700;
+        font-size: 18px;
+        background: linear-gradient(90deg, #0a1094, #1e3cba, #2e57e8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: 0.8px;
+        margin-top: 12px;
+        margin-bottom: 20px;
+        text-transform: capitalize;
+        text-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+        transition: all 0.4s ease;
+    }
+
+    /* Subtle hover effect for a premium feel */
+    .ca-name:hover {
+        transform: scale(1.05);
+        text-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+    }
+
+</style>

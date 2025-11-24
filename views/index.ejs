@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<body>
+
+<div class="container">
+    <div class="rounded shadow mt-5 p-4">
+        <div class="row">
+            <!-- PAN -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            Extract PAN Details
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="blue"
+                                 viewBox="0 0 24 24">
+                                <path d="M3 4h18a2 2 0 0 1 2 2v3H1V6a2 2 0 0 1 2-2zm19 7H2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-7zm-5 5h4v2h-4v-2z"/>
+                            </svg>
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadFormPAN">
+                            <div class="mb-3">
+                                <label for="panPhoto">Photo</label>
+                                <input type="file" name="panPhoto" id="panPhoto" class="form-control">
+                            </div>
+                            <button type="submit" id="btn" class="btn btn-danger">Upload & Read</button>
+                        </form>
+
+                        <p id="result" class="mb-0"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AADHAR -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            Extract Aadhar Details
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">
+                                <rect x="2" y="4" width="20" height="16" rx="2" ry="2" stroke="#1E90FF" fill="none"
+                                      stroke-width="2"/>
+
+                                <circle cx="8" cy="12" r="2.5" fill="#1E90FF"/>
+                                <path d="M8 6v2M8 16v2M4 12h2M10 12h2M5.5 8.5l1.2 1.2M10.5 8.5l-1.2 1.2M5.5 15.5l1.2-1.2M10.5 15.5l-1.2-1.2"
+                                      stroke="#1E90FF" stroke-width="1" fill="none"/>
+
+                                <line x1="13" y1="10" x2="19" y2="10" stroke="#1E90FF" stroke-width="1.5"/>
+                                <line x1="13" y1="13" x2="19" y2="13" stroke="#1E90FF" stroke-width="1.5"/>
+                                <line x1="13" y1="16" x2="19" y2="16" stroke="#1E90FF" stroke-width="1.5"/>
+                            </svg>
+
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadFormAADHAR">
+                            <div class="mb-3">
+                                <label for="front">Front</label>
+                                <input type="file" name="front" id="front" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label for="back">Back</label>
+                                <input type="file" name="back" id="back" class="form-control">
+                            </div>
+                            <button type="submit" id="btn2" class="btn btn-info">Upload & Read</button>
+                        </form>
+
+                        <p id="result2" class="mb-0"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="panResult" style="
+    display: none;
+    margin: 20px 0 20px 20px; /* top right bottom left */
+    padding: 20px;
+    max-width: 400px;
+    background: #f0f8ff;  /* light blue background */
+    border: 2px solid #4caf50;  /* green border */
+    border-radius: 10px;
+    text-align: left; /* align text to left */
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    color: #333;
+">
+    </div>
+
+</div>
+
+
+
+
+
+<script>
+    function parseAadharData2(rawText) {
+        const data = {};
+
+        // Aadhaar Number (12 digits, possibly spaced)
+        const aadharMatch = rawText.match(/\d{4}\s?\d{4}\s?\d{4}/);
+        if (aadharMatch) data.aadharNumber = aadharMatch[0].replace(/\s+/g, "");
+
+        // Virtual ID (VID)
+        const vidMatch = rawText.match(/VID\s*[:\-]?\s*(\d{4}\s?\d{4}\s?\d{4}\s?\d{4})/i);
+        if (vidMatch) data.vid = vidMatch[1].replace(/\s+/g, "");
+
+        // Name (roughly look for line after "Government of India")
+        const nameMatch = rawText.match(/Government of India[\s\S]*?\n([A-Za-z ]+)/i);
+        if (nameMatch) data.name = nameMatch[1].trim();
+
+        // DOB (dd/mm/yyyy)
+        const dobMatch = rawText.match(/DOB[:\s]*([0-9]{2}\/[0-9]{2}\/[0-9]{4})/i);
+        if (dobMatch) data.dob = dobMatch[1];
+
+        // Gender
+        const genderMatch = rawText.match(/\b(MALE|FEMALE|TRANSGENDER)\b/i);
+        if (genderMatch) data.gender = genderMatch[0].toUpperCase();
+
+        return data;
+    }
+
+
+    /**
+     * Robust Aadhaar parser for noisy OCR text
+     * Returns: { aadharNumber, vid, name, dob, gender, confidence }
+     */
+    function parseAadharData(rawText) {
+        const result = {aadharNumber: null, vid: null, name: null, dob: null, gender: null, confidence: 0};
+        if (!rawText || typeof rawText !== 'string') return result;
+
+        // ---- helpers / normalization ----
+        const toAscii = s => s.replace(/[^\x20-\x7E\n]/g, ' ');
+        const normalizeWhitespace = s => s.replace(/\r/g, '\n').replace(/\t/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
+        const cleanLine = l => l.replace(/^[\W_]+|[\W_]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+        const cleaned = normalizeWhitespace(toAscii(rawText));
+        const rawLines = cleaned.split(/\n+/).map(l => cleanLine(l)).filter(Boolean);
+
+        // map of OCR letters -> digits (common mistakes)
+        const letterToDigitMap = {
+            O: '0',
+            o: '0',
+            I: '1',
+            l: '1',
+            i: '1',
+            Z: '2',
+            S: '5',
+            s: '5',
+            B: '8',
+            G: '6',
+            Q: '0'
+        };
+
+        // try to normalize candidate by replacing likely letters with digits
+        function normalizeToDigits(s) {
+            let r = s.replace(/[^A-Za-z0-9]/g, '');
+            if (r.length === 12 && /^\d{12}$/.test(r)) return r;
+            // try letter->digit substitutions
+            r = r.split('').map(ch => (letterToDigitMap[ch] || ch)).join('');
+            const digits = r.replace(/[^0-9]/g, '');
+            return digits;
+        }
+
+        // check a uid-like candidate and return normalized 12-digit or null
+        function checkUidCandidate(token) {
+            const digits = normalizeToDigits(token);
+            return digits.length === 12 ? digits : null;
+        }
+
+        // ---- 1) Aadhaar (UID) extraction ----
+        // Prefer explicit 4-4-4 group pattern
+        let uid = null;
+        const uidRegexExact = /\b(?:\d{4}[\s\-]*){3}\b/; // matches 4 4 4 groups with optional spaces/dashes
+        const exactMatch = cleaned.match(uidRegexExact);
+        if (exactMatch) {
+            uid = exactMatch[0].replace(/\D/g, '');
+        }
+
+        // If exact not found, scan tokens & lines to find best 12-digit candidate (with corrections)
+        if (!uid) {
+            // look in lines near header or anywhere
+            const tokens = cleaned.split(/[\s,;:|]+/);
+            for (const t of tokens) {
+                const candidate = checkUidCandidate(t);
+                if (candidate) {
+                    uid = candidate;
+                    break;
+                }
+            }
+        }
+
+        // aggressive fallback: look for any 12-digit after letter->digit normalization
+        if (!uid) {
+            const loose = cleaned.match(/[A-Za-z0-9\-\s]{12,30}/g) || [];
+            for (const l of loose) {
+                const candidate = checkUidCandidate(l);
+                if (candidate) {
+                    uid = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (uid) {
+            result.aadharNumber = uid;
+            result.confidence += 40;
+        }
+
+        // ---- 2) VID extraction (16-digit) ----
+        const vidMatch = cleaned.match(/VID\s*[:\-]?\s*(?:\d{4}[\s-]*){4}/i) || cleaned.match(/\b(?:\d{4}[\s-]*){4}\b/g);
+        if (vidMatch) {
+            // vidMatch may return multiple; prefer the one labeled by 'VID'
+            const vidRaw = (Array.isArray(vidMatch) ? vidMatch[0] : vidMatch[0]) || vidMatch;
+            const vidDigits = (vidRaw || '').replace(/[^0-9]/g, '');
+            if (vidDigits.length === 16) {
+                result.vid = vidDigits;
+                result.confidence += 20;
+            }
+        }
+
+        // ---- 3) DOB / YOB extraction ----
+        // ---- 3) DOB / YOB extraction ----
+        let dobMatch = cleaned.match(/(?:DOB|D\/O|Date of Birth)[:\s]*?(0[1-9]|[12][0-9]|3[01])[\-\/\.](0[1-9]|1[0-2])[\-\/\.](19|20)\d{2}/i);
+        if (!dobMatch) {
+            // try any dd/mm/yyyy pattern
+            const anyDob = cleaned.match(/(0[1-9]|[12][0-9]|3[01])[\-\/\.](0[1-9]|1[0-2])[\-\/\.](19|20)\d{2}/g);
+            if (anyDob && anyDob.length) dobMatch = [anyDob[0]];
+        }
+        if (dobMatch) {
+            result.dob = dobMatch[0].replace(/\s+/g,'').trim();
+            result.confidence += 15;
+        } else {
+            // --- EDIT: fallback for YOB like "Year of Birth : 1988" ---
+            const yobMatch = cleaned.match(/\b(?:YOB|Year of Birth)[:\s]*?(19|20)\d{2}\b/i);
+            if (yobMatch) {
+                const y = yobMatch[0].match(/\d{4}/);
+                if (y) {
+                    result.dob = y[0];  // only year
+                    result.confidence += 8;
+                }
+            }
+        }
+
+
+        // ---- 4) Gender extraction ----
+        const genderMatch = cleaned.match(/\b(MALE|FEMALE|TRANSGENDER|M|F)\b/i);
+        if (genderMatch) {
+            // prefer full words
+            const g = genderMatch[0].toUpperCase();
+            if (g === 'M' || g === 'F') {
+                // check if the single letter is ambiguous; try to find full word nearby
+                const nearbyFull = cleaned.match(/\b(MALE|FEMALE|TRANSGENDER)\b/i);
+                if (nearbyFull) {
+                    result.gender = nearbyFull[0].toUpperCase();
+                    result.confidence += 10;
+                } else {
+                    result.gender = g === 'M' ? 'MALE' : 'FEMALE';
+                    result.confidence += 6;
+                }
+            } else {
+                result.gender = g;
+                result.confidence += 10;
+            }
+        }
+
+        // ---- 5) Name extraction (best-effort) ----
+        // heuristics:
+        // 1) If UID found, look upward from the line containing UID for name-like lines
+        // 2) else look after header ("GOVERNMENT", "UNIQUE IDENTIFICATION", "GOVT")
+        // 3) fallback: first long name-like line in document
+        // ---- 5) Name extraction (best-effort) ----
+        function looksLikeNameLine(s) {
+            if (!s) return false;
+            // ignore lines with digits > 3 (pincode, etc.)
+            const digits = (s.match(/\d/g) || []).length;
+            if (digits > 3) return false;
+            // ignore lines with keywords
+            if (/(INCOME|TAX|GOVT|GOVERNMENT|UNIQUE|IDENTIFICATION|ADDRESS|DOB|YEAR|MALE|FEMALE|VID|UID|AADHAAR|AADHAR|NUMBER|PIN)/i.test(s)) return false;
+            const letters = (s.match(/[A-Za-z]/g) || []).length;
+            if (letters < 3) return false;
+            // require at least two words
+            const words = s.split(/\s+/).filter(Boolean);
+            return words.length >= 2;
+        }
+
+// find name anywhere before UID
+        var nameCandidate = null;
+        if (result.aadharNumber) {
+            const uidLineIndex = rawLines.findIndex(l => l.replace(/[^0-9]/g,'').includes(result.aadharNumber.slice(0,6)));
+            for (let i = 0; i <= (uidLineIndex >= 0 ? uidLineIndex : rawLines.length); i++) {
+                if (looksLikeNameLine(rawLines[i])) {
+                    nameCandidate = rawLines[i]
+                        .replace(/\b(Name|S\/O|D\/O|SON OF|DAUGHTER OF|DOB)\b[:\s-]*/i,'')
+                        .replace(/[^A-Za-z\s\.\-']/g,' ')
+                        .replace(/\s{2,}/g,' ').trim();
+                    break;
+                }
+            }
+        }
+
+// fallback: first line anywhere that looks like a name
+        if (!nameCandidate) {
+            for (let i = 0; i < rawLines.length; i++) {
+                if (looksLikeNameLine(rawLines[i])) {
+                    nameCandidate = rawLines[i]
+                        .replace(/\b(Name|S\/O|D\/O|SON OF|DAUGHTER OF|DOB)\b[:\s-]*/i,'')
+                        .replace(/[^A-Za-z\s\.\-']/g,' ')
+                        .replace(/\s{2,}/g,' ').trim();
+                    break;
+                }
+            }
+        }
+
+        if (nameCandidate) {
+            result.name = nameCandidate.split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+            result.confidence += 20;
+        }
+
+
+        // find uid line index
+        let uidLineIndex = -1;
+        if (result.aadharNumber) {
+            for (let i = 0; i < rawLines.length; i++) {
+                if (rawLines[i].replace(/[^0-9]/g, '').includes(result.aadharNumber.slice(0, 6))) {
+                    uidLineIndex = i;
+                    break;
+                }
+            }
+        }
+
+        var nameCandidate = null;
+
+        if (uidLineIndex >= 0) {
+            // scan up few lines for name-like
+            for (let i = uidLineIndex - 1; i >= Math.max(0, uidLineIndex - 6); i--) {
+                if (looksLikeNameLine(rawLines[i])) {
+                    // clean out stray characters and labels (e.g., "Name:", "S/O", "D/O")
+                    const cleanedName = rawLines[i].replace(/\b(Name|NAME|S\/O|D\/O|SON OF|DAUGHTER OF|DOB)\b[:\s-]*/i, '').replace(/[^A-Za-z\s\.\-']/g, ' ').replace(/\s{2,}/g, ' ').trim();
+                    if (cleanedName) {
+                        nameCandidate = cleanedName;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // If not found, look after header
+        if (!nameCandidate) {
+            const headerIndex = rawLines.findIndex(l => /(GOVERNMENT|GOVT|UNIQUE IDENTIFICATION|AADHAAR|AADHAR)/i.test(l));
+            if (headerIndex >= 0) {
+                for (let i = headerIndex + 1; i < Math.min(rawLines.length, headerIndex + 6); i++) {
+                    if (looksLikeNameLine(rawLines[i])) {
+                        const cleanedName = rawLines[i].replace(/\b(Name|NAME|S\/O|D\/O|SON OF|DAUGHTER OF|DOB)\b[:\s-]*/i, '').replace(/[^A-Za-z\s\.\-']/g, ' ').replace(/\s{2,}/g, ' ').trim();
+                        if (cleanedName) {
+                            nameCandidate = cleanedName;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // fallback: first line anywhere that looks like a name
+        if (!nameCandidate) {
+            for (let i = 0; i < rawLines.length; i++) {
+                if (looksLikeNameLine(rawLines[i])) {
+                    const cleanedName = rawLines[i].replace(/\b(Name|NAME|S\/O|D\/O|SON OF|DAUGHTER OF|DOB)\b[:\s-]*/i, '').replace(/[^A-Za-z\s\.\-']/g, ' ').replace(/\s{2,}/g, ' ').trim();
+                    if (cleanedName) {
+                        nameCandidate = cleanedName;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (nameCandidate) {
+            result.name = titleCaseName(nameCandidate);
+            result.confidence += 20;
+        }
+
+        // ---- small helpers ----
+        function titleCaseName(s) {
+            return s.split(/\s+/).map(w => {
+                if (!w) return '';
+                // keep initials (e.g. "K." or "R.K.") intact
+                if (/^[A-Z]{1,2}\.$/.test(w)) return w;
+                // else title case
+                return w[0].toUpperCase() + w.slice(1).toLowerCase();
+            }).join(' ').replace(/\s{2,}/g, ' ').trim();
+        }
+
+        if (result.confidence > 100) result.confidence = 100;
+        return result;
+    }
+
+    /**
+     * Robust PAN parser for noisy OCR text
+     * Returns: { panNumber, name, fatherName, dob, confidence }
+     *
+     * - panNumber: normalized PAN if found (10 chars, uppercase)
+     * - name: cardholder name (cleaned)
+     * - fatherName: father's name (cleaned)
+     * - dob: dd/mm/yyyy if found
+     * - confidence: quick score (0..100) based on what was found
+     */
+
+    document.getElementById("uploadFormPAN").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const btn = document.getElementById("btn");
+        const resultDiv = document.getElementById("result");
+
+        const type = 'PAN';
+
+        const fileInput = document.getElementById("panPhoto");
+        if (fileInput.files.length === 0) {
+            resultDiv.style.color = "red";
+            resultDiv.innerText = "Please select a file!";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("type", type);
+        formData.append("photo", fileInput.files[0]);
+
+        try {
+            btn.disabled = true;
+            resultDiv.innerText = "Processing...";
+
+            let response = await fetch("/users/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            response = await response.json();
+            console.log(response)
+
+            if (response.error) {
+                resultDiv.innerText = response.error;
+            } else {
+                let parsed = parsePanData(response.rawTextSample);
+                resultDiv.innerHTML = `
+                                       <h4>Extracted PAN Details</h4>
+
+<div class="form-group">
+  <label for="name">Name:</label>
+  <input type="text" id="name" class="form-control" value="${parsed.name || 'Not found'}" >
+</div>
+
+<div class="form-group">
+  <label for="fatherName">Father's Name:</label>
+  <input type="text" id="fatherName" class="form-control" value="${parsed.fatherName || 'Not found'}" >
+</div>
+
+<div class="form-group">
+  <label for="dob">Date of Birth:</label>
+  <input type="text" id="dob" class="form-control" value="${parsed.dob || 'Not found'}" >
+</div>
+
+<div class="form-group">
+  <label for="panNumber">PAN Number:</label>
+  <input type="text" id="panNumber" class="form-control" value="${response.Number || 'Not found'}" >
+</div>
+<button type="button"  id="panbtn" onclick="verifypan('${response.Number}')" id="btn3" class="btn btn-danger">Verify</button>
+                                      `;
+
+                resultDiv.style.color = "green";
+            }
+        } catch (error) {
+            resultDiv.innerText = "Error uploading file!";
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById("uploadFormAADHAR").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const btn = document.getElementById("btn2");
+        const resultDiv = document.getElementById("result2");
+
+        const type = 'AADHAR';
+
+        const fileInput = document.getElementById("front");
+        const fileInput2 = document.getElementById("back");
+
+        if (fileInput.files.length === 0 || fileInput2.files.length === 0 ) {
+            resultDiv.style.color = "red";
+            resultDiv.innerText = "Please select a file!";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("type", type);
+        formData.append("photo", fileInput.files[0]);
+
+        try {
+            btn.disabled = true;
+            resultDiv.innerText = "Processing...";
+
+            let response = await fetch("/users/upload", {
+                method: "POST",
+                body: formData
+            });
+
+           var response1 = await response.json();
+            console.log("front response:", JSON.stringify(response1, null, 2));
+
+
+            if (response.error) {
+                resultDiv.innerText = response.error;
+            } else {
+
+
+                // send bck adhar photo
+                const formData = new FormData();
+                formData.append("type", type);
+                formData.append("photo", fileInput2.files[0]);
+                btn.disabled = true;
+                resultDiv.innerText = "Processing...";
+
+                let response = await fetch("/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                response = await response.json();
+                console.log("bck response:", JSON.stringify(response, null, 2));
+
+                if (response.error) {
+                    resultDiv.innerText = response.error;
+                } else {
+
+// for name, number ,dob
+                    let parsed = parseAadharData(response1.rawTextSample);
+                    // for address (directly from back rawTextSample)
+                    // for address (back)
+                    let address = extractAddress(response.rawTextSample);
+
+
+                    resultDiv.innerHTML = `
+        <h4>Extracted Aadhaar Details</h4>
+ <p><strong>Aadhaar No:</strong> ${parsed.number || response1.Number || "Not found"}</p>
+        <p><strong>Name:</strong> ${parsed.name || "Not found"}</p>
+        <p><strong>Date of Birth:</strong> ${parsed.dob || "Not found"}</p>
+        <p><strong>Gender:</strong> ${parsed.gender || "Not found"}</p>
+        <p><strong>Address:</strong> ${address}</p>
+
+    `;
+
+
+                    resultDiv.style.color = "green";
+                }
+            }
+        } catch (error) {
+            resultDiv.innerText = "Error uploading file!";
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+
+
+    function extractAddress(rawText) {
+        if (!rawText) return "Not found";
+
+        let addressPart = "";
+
+        // 1. Try to find "Address:" first
+        const addrSplit = rawText.split(/Address:/i);
+        if (addrSplit.length > 1) {
+            addressPart = addrSplit[1];
+        } else {
+            // fallback: find line starting with D/O, S/O, C/O
+            const lines = rawText.split(/\n+/);
+            for (let i = 0; i < lines.length; i++) {
+                if (/^\s*(D\/O|S\/O|C\/O)/i.test(lines[i])) {
+                    addressPart = lines.slice(i).join("\n");
+                    break;
+                }
+            }
+        }
+
+        if (!addressPart) return "Not found";
+
+        // 2. Remove junk lines before first D/O, S/O, C/O
+        const lines = addressPart.split(/\n+/);
+        let startIndex = 0;
+        for (let i = 0; i < lines.length; i++) {
+            if (/^\s*(D\/O|S\/O|C\/O)/i.test(lines[i])) {
+                startIndex = i;
+                break;
+            }
+        }
+        addressPart = lines.slice(startIndex).join("\n");
+
+        // 3. Remove footer (anything after first occurrence of help@, www, or P.O.)
+        addressPart = addressPart.split(/help@|www|P\.O\./i)[0];
+
+        // 4. Replace newlines with commas
+        addressPart = addressPart.replace(/\n+/g, ", ");
+
+        // 5. Keep everything up to last 6-digit pincode
+        const pincodeMatch = addressPart.match(/\b\d{6}\b/g);
+        if (pincodeMatch) {
+            const lastPincode = pincodeMatch[pincodeMatch.length - 1];
+            const index = addressPart.lastIndexOf(lastPincode) + lastPincode.length;
+            addressPart = addressPart.substring(0, index);
+        }
+
+        // 6. Clean extra spaces and commas
+        addressPart = addressPart.replace(/\s+/g, " ").replace(/,\s*,/g, ",").trim();
+
+        return addressPart || "Not found";
+    }
+
+
+
+
+    async function verifypan(panNumber) {
+        try {
+
+
+            var name_as_per_pan = document.getElementById("name").value;
+            var date_of_birth = document.getElementById("dob").value;
+
+            console.log(name_as_per_pan,date_of_birth)
+
+// Disable button and show processing
+            var btn = document.getElementById("panbtn"); // make sure your button has this id
+            var originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+
+            let response = await fetch("/verifypan", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ pan: panNumber,
+                    name_as_per_pan:name_as_per_pan,
+                    date_of_birth:date_of_birth
+
+                })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                console.error("Backend error:", errText);
+                alert("Error verifying PAN: " + errText);
+                return;
+            }
+
+            const data = await response.json();
+            console.log("✅ PAN Verification:", data);
+
+            if (data.code === 200 && data.data) {
+
+                var btn = document.getElementById("panbtn"); // make sure your button has this id
+                var originalText = btn.innerText;
+                btn.disabled = false;
+                btn.innerText = "Verify";
+
+
+                const details = data.data;
+
+                // Prepare check/cross for each field
+                const panCheck = details.pan ? "✅" : "❌";
+                const nameCheck = details.name_as_per_pan_match ? "✅" : "❌";
+                const dobCheck = details.date_of_birth_match ? "✅" : "❌";
+                const statusCheck = details.status === "valid" ? "✅" : "❌";
+                const aadhaarseeding = details.aadhaar_seeding_status === "y" ? "✅" : "❌";
+                // Create a custom message
+
+                const isLinked = details.aadhaar_seeding_status === "y";
+                const message = `
+        <strong>PAN Verification Result:</strong><br><br>
+        PAN: ${details.pan} ${panCheck}<br>
+        Name: ${details.name_as_per_pan_match} ${nameCheck}<br>
+        Date Of Birth: ${details.date_of_birth_match} ${dobCheck}<br>
+        Status: ${details.status} ${statusCheck}<br>
+        Category: ${details.category}
+<div style="
+        border: 2px solid ${isLinked ? '#4caf50' : 'red'};
+        background-color: ${isLinked ? '#e6ffe6' : '#ffe6e6'};
+        padding: 10px;
+        border-radius: 5px;
+        display: inline-block;
+        font-weight: bold;
+        color: ${isLinked ? '#4caf50' : 'red'};
+    ">
+        PAN Linked to Adharcard: ${isLinked ? "Yes ✅" : "No ❌"}
+    </div>
+<button type="button"  id="gstbtn" onclick="getgstnumber('${details.pan}')"  class="btn btn-primary mt-5">Get GST Number</button>
+    `;
+
+                // Display in a modal-like div (you can style this in CSS)
+                const resultDiv = document.getElementById("panResult"); // make sure this exists in your HTML
+                resultDiv.innerHTML = message;
+                resultDiv.style.display = "block";
+            } else {
+                const message = `PAN Verification failed: ${data.message || "Unknown error"}`;
+                const resultDiv = document.getElementById("panResult");
+                resultDiv.innerHTML = message;
+                resultDiv.style.display = "block";
+            }
+
+
+        } catch (err) {
+            console.error("PAN Verification Error (frontend):", err);
+            alert("Something went wrong. Please try again.");
+        }
+    }
+
+
+
+
+
+
+</script>
+
+</body>
+</html>

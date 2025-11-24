@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GST Details</title>
+    <%- include('../partials/headerfiles') %>
+
+    <!-- ✅ Include XLSX library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f9fc;
+            margin: 0;
+            padding: 0;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 1s0px;
+        }
+
+        .card-header .row {
+            display: flex; 
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #ddd;
+            font-size: 15px;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f0f4f7;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 7px 12px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #2176b8;
+        }
+
+        .export-btn {
+            margin-top: 10px;
+            background: #27ae60;
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .export-btn:hover {
+            background: #1f8e4e;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 80px auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 70%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+
+        .close {
+            cursor: pointer;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 10px;
+            }
+
+            .modal-content {
+                width: 95%;
+            }
+        }
+
+
+        .gst-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* ✅ exactly 2 cards per row */
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .gst-grid {
+                grid-template-columns: 1fr; /* ✅ 1 per row on small screens */
+            }
+        }
+
+        .gst-card {
+            border: 1px solid #ccc;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .gst-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .badge.bg-success {
+            background-color: #28a745 !important;
+        }
+
+        .badge.bg-danger {
+            background-color: #dc3545 !important;
+        }
+
+        .pan-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .pan-header h2 {
+            font-size: 22px;
+            color: #333;
+        }
+
+        .pan-header span {
+            color: #007bff;
+            font-weight: bold;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* ✅ 2 cards per row */
+            gap: 20px;
+        }
+
+        .card {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .card p {
+            margin: 6px 0;
+            font-size: 14px;
+        }
+
+
+    </style>
+</head>
+<body onload="getgst(); getpan();">
+
+<%- include('../partials/usersidebar') %>
+
+
+
+<div class="main-content">
+    <div class="dashboard-main-body">
+        <div class="card basic-data-table">
+            <div class="table-responsive">
+                <div class="card-header">
+                    <div class="row">
+                        <!-- Title -->
+                        <div class="col-md-10 col-sm-12">
+                            <h5 class="card-title mb-0">GST Details From Pan Number</h5>
+                        </div>
+                        <!-- Search -->
+                        <div class="col-md-2 col-sm-12">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search..." onkeyup="filterTable2()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-hover bordered-table" id="panTable2">
+                        <thead>
+                        <tr>
+                            <th>Sr. No</th>
+                            <th>Pan Photo</th>
+                            <th>PAN Number</th>
+                            <th>Name</th>
+                                                        <th>GST Details</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="dashboard-main-body">
+        <div class="card basic-data-table">
+            <div class="table-responsive">
+                <div class="card-header" style="display: none;">
+                    <div class="row">
+                        <!-- Title -->
+                        <div class="col-md-10 col-sm-12">
+                            <h5 class="card-title mb-0">GST Details</h5>
+                        </div>
+                        <!-- Search -->
+                        <div class="col-md-2 col-sm-12">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search..." onkeyup="filterTable()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- ✅ Table hidden -->
+                    <div id="gstTableContainer" style="display: none;" >
+                        <table class="table table-hover bordered-table" id="panTable">
+                            <thead>
+                            <tr>
+                                <th>Sr. No</th>
+                                <th>PAN Number</th>
+                                <th>State Code</th>
+                                <th>GSTIN</th>
+                                <th>Legal Name</th>
+                                <th>Trade Name</th>
+                                <th>Division Code</th>
+                                <th>Division Name</th>
+                                <th>Status</th>
+                                <th>E-Invoice Status</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- ✅ Button visible -->
+                    <button class="export-btn" onclick="exportPanExcel()">Export GST Table to Excel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- GST Modal -->
+<div id="gstModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h4>GST Details</h4>
+            <div>
+
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+        </div>
+
+        <div id="gstList" class="gst-grid">
+            <div id="gstContainer"></div>
+
+            <!-- GST cards will appear here dynamically -->
+        </div>
+    </div>
+</div>
+
+
+
+
+<%- include('../partials/footerfiles') %>
+
+<script>
+    // ✅ Global variables
+    let allRecords = [];
+
+    // ✅ Fetch and render GST records
+    async function getgst() {
+        const response = await fetch("/users/getgstdata");
+        const result = await response.json();
+        allRecords = result.data || [];
+
+        // ✅ Filter only valid PAN records (skip null or N/A)
+        const validRecords = allRecords.filter(rec => {
+            const pan = rec.pannumber ? rec.pannumber.trim() : "";
+            return pan !== "" && pan.toUpperCase() !== "N/A";
+        });
+
+        renderTable(validRecords);
+    }
+
+    // ✅ Render GST table
+    function renderTable(records) {
+        const tbody = document.querySelector("#panTable tbody");
+        tbody.innerHTML = "";
+
+        if (records.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#888;">No valid GST records found</td></tr>`;
+            return;
+        }
+
+        let html = "";
+        let srno = 1;
+        for (const x of records) {
+            html += `
+                <tr>
+                    <td>${srno++}</td>
+                    <td>${x.pannumber || "N/A"}</td>
+                    <td>${x.state_code || "N/A"}</td>
+                    <td>${x.gstin || "N/A"}</td>
+                    <td>${x.legalname || "N/A"}</td>
+                    <td>${x.tradename || "N/A"}</td>
+                    <td>${x.divisioncode || "N/A"}</td>
+                    <td>${x.divisionname || "N/A"}</td>
+                   <td style="
+    color: #fbf6f6;
+    background-color: ${x.status === 'Active' ? 'rgba(28,115,54,0.8)' : x.status === 'Cancelled' ? 'rgba(248,37,57,0.8)' : 'rgba(255,255,255,0.6)'};
+    text-align: center;
+    border-radius: 5px;
+    font-weight: bold;
+">
+    ${x.status || "N/A"}
+</td>
+
+                    <td>${x.einvoicestatus || "N/A"}</td>
+                </tr>`;
+        }
+
+        tbody.innerHTML = html;
+    }
+
+    // ✅ Filter GST table based on search input
+    function filterTable() {
+        const searchValue = document.getElementById("searchInput").value.toLowerCase().trim();
+
+        const filtered = allRecords.filter(item => {
+            const pan = item.pannumber?.toLowerCase() || "";
+            const gstin = item.gstin?.toLowerCase() || "";
+            const legal = item.legalname?.toLowerCase() || "";
+            const trade = item.tradename?.toLowerCase() || "";
+            const division = item.divisionname?.toLowerCase() || "";
+            const status = item.status?.toLowerCase() || "";
+
+            return (
+                pan.includes(searchValue) ||
+                gstin.includes(searchValue) ||
+                legal.includes(searchValue) ||
+                trade.includes(searchValue) ||
+                division.includes(searchValue) ||
+                status.includes(searchValue)
+            );
+        });
+
+        const validFiltered = filtered.filter(rec => {
+            const pan = rec.pannumber ? rec.pannumber.trim() : "";
+            return pan !== "" && pan.toUpperCase() !== "N/A";
+        });
+
+        renderTable(validFiltered);
+    }
+
+    // ✅ Export GST Table to Excel
+    function exportPanExcel() {
+        const ws = XLSX.utils.table_to_sheet(document.getElementById("panTable"));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "GST Details");
+        XLSX.writeFile(wb, "GST_Details.xlsx");
+    }
+
+
+
+
+
+    async function getpan() {
+        const response = await fetch("/users/getpandata");
+        const result = await response.json();
+        allRecords = result.data || [];
+
+        // ✅ Only valid PAN numbers (skip null, empty, or N/A)
+        const panRecords = allRecords.filter(record => {
+            const pan = record.pannumber ? record.pannumber.trim() : "";
+            return pan !== "" && pan.toUpperCase() !== "N/A";
+        });
+
+        console.log("✅ Filtered PAN Records:", panRecords);
+        renderTable2(panRecords);
+    }
+
+    // ✅ Render PAN Table
+    function renderTable2(records) {
+        let html = "";
+        let srno = 1;
+
+        if (records.length === 0) {
+            html = `<tr><td colspan="6" style="text-align:center; color:#888;">No valid PAN records found</td></tr>`;
+        } else {
+            for (const y of records) {
+                html += `
+                    <tr>
+                        <td>${srno++}</td>
+                        <td><img src="${y.panphoto}" height="100px" width="200px"></td>
+                        <td>${y.pannumber || "N/A"}</td>
+                        <td>${y.name || "N/A"}</td>
+                        <td><button onclick="showGST('${y.pannumber}')">View</button></td>
+
+                    </tr>`;
+            }
+        }
+
+        document.querySelector("#panTable2 tbody").innerHTML = html;
+    }
+
+    // ✅ Search / Filter PAN Table
+    function filterTable2() {
+        const searchValue = document.getElementById("searchInput").value.toLowerCase();
+
+        const filtered = allRecords.filter(item =>
+            (item.pannumber && item.pannumber.toLowerCase().includes(searchValue)) ||
+            (item.name && item.name.toLowerCase().includes(searchValue)) ||
+            (item.fathername && item.fathername.toLowerCase().includes(searchValue)) ||
+            (item.dateofbirth && item.dateofbirth.toLowerCase().includes(searchValue))
+        );
+
+        // Only show valid PANs
+        const validFiltered = filtered.filter(r => {
+            const pan = r.pannumber ? r.pannumber.trim() : "";
+            return pan !== "" && pan.toUpperCase() !== "N/A";
+        });
+
+        renderTable2(validFiltered);
+    }
+
+
+    // ✅ Show GST Data as Compact Colored Cards (2 per row)
+    async function showGST(pannumber) {
+        const gstModal = document.getElementById("gstModal");
+        const gstList = document.getElementById("gstList"); // container for cards
+        const exportBtn = document.querySelector(".export-btn");
+
+        if (!gstList) {
+            console.error("❌ GST list container (gstList) not found in DOM!");
+            alert("GST card container missing on page.");
+            return;
+        }
+
+        // ✅ Show loading animation
+        gstList.innerHTML = `
+        <div class="text-center">
+            <h6>Loading GST details...</h6>
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>`;
+
+        try {
+            let res = await fetch("/users/getgstdata/" + pannumber);
+            res = await res.json();
+            const gstRecords = res.data || [];
+
+            gstList.innerHTML = ""; // clear previous content
+
+            if (!gstRecords.length) {
+                gstList.innerHTML = `<p class="text-center text-danger">No GST details available</p>`;
+            } else {
+                gstRecords.forEach((g) => {
+                    // ✅ Card color logic
+                    let bgColor = "#f8f9fa"; // default light gray
+                    if (g.status?.toLowerCase() === "active") bgColor = "#d8f8d8"; // light green
+                    else if (g.status?.toLowerCase() === "cancelled") bgColor = "#f8d8d8"; // light red
+
+
+
+                    gstList.innerHTML += `
+                    <div class="card gst-card shadow-sm rounded" style="background-color:${bgColor};">
+                        <div class="card-body p-3">
+
+                            <p class="mb-2 text-muted"><b>PAN:</b> ${g.pannumber || "N/A"}</p>
+                            <h6 class="card-title mb-2"><b>${g.tradename || "N/A"}</b></h6>
+                            <p class="mb-1"><b>GSTIN:</b> ${g.gstin || "N/A"}</p>
+                            <p class="mb-1"><b>State Code:</b> ${g.state_code || "N/A"}</p>
+                            <p class="mb-1"><b>Legal Name:</b> ${g.legalname || "N/A"}</p>
+                            <p class="mb-1"><b>Division:</b> ${g.divisionname || "N/A"} (${g.divisioncode || "-"})</p>
+                            <p class="mb-1"><b>Status:</b>
+                                <span class="badge bg-${g.status?.toLowerCase() === 'active' ? 'success' : 'danger'}">
+                                    ${g.status || "N/A"}
+                                </span>
+                            </p>
+                            <p class="mb-0"><b>E-Invoice:</b> ${g.einvoicestatus || "N/A"}</p>
+                        </div>
+                    </div>`;
+                });
+            }
+
+            // ✅ Show export button and modal
+            if (exportBtn) exportBtn.style.display = "inline-block";
+            if (gstModal) gstModal.style.display = "block";
+
+        } catch (error) {
+            console.error("Error fetching GST data:", error);
+            gstList.innerHTML = `<p class="text-center text-danger">Error loading GST details</p>`;
+        }
+    }
+
+
+
+    function closeModal() {
+        document.getElementById("gstModal").style.display = "none";
+    }
+
+    window.onclick = function(event) {
+        if (event.target == document.getElementById("gstModal")) {
+            closeModal();
+        }
+    }
+
+</script>
+
+
+</body>
+</html>

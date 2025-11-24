@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Aadhaar Card View</title>
+    <%- include('../partials/headerfiles') %>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+        body {
+            position: relative;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+
+        }
+
+        /* Background image with blur and slightly smaller scale */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('/assets/images/back_img4.jpg');
+            background-size: 120%; /* thoda zoom-out feel ke liye 100% se zyada */
+            background-repeat: no-repeat;
+            background-position: center;
+            /*filter: blur(6px); !* blur intensity *!*/
+            /*transform: scale(1.05); !* halka zoom effect *!*/
+            z-index: -1; /* content ke peeche */
+        }
+
+
+
+        .search-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 60px;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        .search-heading {
+            font-size: 56px;
+            font-weight: 600;
+            /*color: #2c3e50;*/
+            color: white;
+            text-shadow:  6px 2px 8px #222121;
+        }
+
+        .sub-head{
+            color: white;
+            text-shadow:  8px 4px 10px #222121;
+        }
+
+        .search-form {
+            display: flex;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 50px;
+            overflow: hidden;
+            background-color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 14px 24px;
+            font-size: 18px;
+            border: none;
+            outline: none;
+            border-radius: 50px 0 0 50px;
+            background-color: #f4f4f4;
+        }
+
+        .search-button {
+            padding: 0 24px;
+            font-size: 20px;
+            background-color: #0d2889;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 0 50px 50px 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #aadharSection {
+            display: none;
+            padding: 30px;
+        }
+
+        .aadhar-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .aadhar-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+            transition: transform 0.3s ease;
+        }
+
+        .aadhar-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .aadhar-details p {
+            margin: 4px 0;
+            color: #333;
+        }
+
+        .aadhar-details strong {
+            display: inline-block;
+            width: 110px;
+            color: #555;
+        }
+
+        .view-photo-btn {
+            margin-top: 12px;
+            padding: 8px 14px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            align-self: flex-start;
+            transition: background-color 0.3s ease;
+        }
+
+        .view-photo-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #333;
+            user-select: none;
+        }
+
+        .modal-photos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .modal-photos img {
+            width: 80px;
+            height: 140px;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+
+        .modal-photos {
+            display: flex;
+            gap: 16px;
+
+            margin: 20px 0;
+        }
+
+        .modal-photos img {
+            width: 100px;
+            height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .modal-pan {
+            text-align: center;
+        }
+
+        .modal-pan img {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .export-btn {
+            display: none;
+        }
+        .italic-text {
+            font-style: italic;
+            font-size: 25px;
+        }
+
+    </style>
+</head>
+
+<body>
+<%- include('../partials/usersidebar') %>
+<main class="dashboard-main">
+
+
+    <!-- Search Section -->
+    <section class="search-section">
+<!--        <img src="/assets/images/icon_verify.png" style="height: 300px ; width: 400px">-->
+        <h1 class="search-heading">PAL-V</h1>
+        <span class="mb-5 italic-text sub-head">(An Intelligent Document Verification System)</span>
+        <form class="search-form" action="/search" method="GET" onsubmit="return false;">
+            <input
+                    type="text"
+                    id="searchAadharInput"
+                    placeholder="Search..."
+                    class="search-input"
+                    onkeyup="filterAadharTable()"
+            />
+            <button type="submit" class="search-button" onclick="filterAadharTable()">🔍</button>
+        </form>
+    </section>
+
+    <!-- Aadhaar Card Section -->
+    <div id="aadharSection">
+        <div class="aadhar-card-grid" id="aadharCardContainer"></div>
+        <button class="export-btn" onclick="exportAadharExcel()" style="color: white"></button>
+    </div>
+</main>
+
+<%- include('../partials/footerfiles') %>
+<!-- Modal -->
+<div id="photoModal" class="modal" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <span class="modal-close" onclick="closeModal()">×</span>
+        <h4 style="margin-bottom: 10px;">Details & Photos</h4>
+
+        <div id="modalDetails" class="aadhar-details mt-5" style="margin-bottom: 20px;"></div>
+
+        <div class="modal-photos">
+            <img id="modalFrontImage" src="" alt="Aadhaar Front" />
+            <img id="modalBackImage" src="" alt="Aadhaar Back" />
+            <img id="panImage" src="" alt="PAN Photo" />
+        </div>
+    </div>
+</div>
+
+<script>
+    let aadharRecords = [];
+
+    async function getAadharData() {
+        const response = await fetch("/users/getadhardata");
+        const result = await response.json();
+        aadharRecords = (result.data || []).filter(record => {
+            const adhaar = record.adhaarnumber ? record.adhaarnumber.trim() : "";
+            return adhaar !== "" && adhaar.toUpperCase() !== "N/A" && /^\d{12}$/.test(adhaar);
+        });
+    }
+
+    function renderAadharCards(records) {
+        const container = document.getElementById("aadharCardContainer");
+        container.innerHTML = "";
+
+        if (records.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#888;">No valid Aadhaar records found</p>`;
+            document.getElementById("aadharSection").style.display = "block";
+            document.querySelector(".export-btn").style.display = "none";
+            return;
+        }
+
+        records.forEach((record, index) => {
+            const card = document.createElement("div");
+            card.className = "aadhar-card";
+
+            card.innerHTML = `
+                <div class="aadhar-details">
+                    <p><strong>Name:</strong> ${record.name || "N/A"}</p>
+                    <p><strong>Father's Name:</strong> ${record.fathername || "N/A"}</p>
+                    <p><strong>DOB:</strong> ${record.dateofbirth || "N/A"}</p>
+                </div>
+                <button class="view-photo-btn" onclick='openModal(${JSON.stringify(record)})'>View Details</button>
+            `;
+
+            container.appendChild(card);
+        });
+
+        document.getElementById("aadharSection").style.display = "block";
+        document.querySelector(".export-btn").style.display = "inline-block";
+    }
+
+    function filterAadharTable() {
+        const searchValue = document.getElementById("searchAadharInput").value.toLowerCase().trim();
+        const exportBtn = document.querySelector(".export-btn");
+        const aadharSection = document.getElementById("aadharSection");
+
+        if (searchValue === "") {
+            aadharSection.style.display = "none";
+            exportBtn.style.display = "none";
+            return;
+        }
+
+        const filtered = aadharRecords.filter(item =>
+            (item.adhaarnumber && item.adhaarnumber.toLowerCase().includes(searchValue)) ||
+            (item.name && item.name.toLowerCase().includes(searchValue)) ||
+            (item.dateofbirth && item.dateofbirth.toLowerCase().includes(searchValue)) ||
+            (item.gender && item.gender.toLowerCase().includes(searchValue)) ||
+            (item.address && item.address.toLowerCase().includes(searchValue))
+        );
+
+        renderAadharCards(filtered);
+    }
+
+    function openModal(record) {
+        document.getElementById("modalFrontImage").src = record.adhaarfront || "";
+        document.getElementById("modalBackImage").src = record.adhaarback || "";
+        document.getElementById("panImage").src = record.panphoto || "";
+
+        const detailHTML = `
+            <p><strong>Name:</strong> ${record.name || "N/A"}</p>
+            <p><strong>Aadhaar No:</strong> ${record.adhaarnumber || "N/A"}</p>
+            <p><strong>PAN No:</strong> ${record.pannumber || "N/A"}</p>
+            <p><strong>Father's Name:</strong> ${record.fathername || "N/A"}</p>
+            <p><strong>Status:</strong> ${record.status || "N/A"}</p>
+            <p><strong>Category:</strong> ${record.category || "N/A"}</p>
+            <p><strong>Pan Linked To Aadhaar:</strong> ${record.linkedToAadhaar || "N/A"}</p>
+            <p><strong>DOB:</strong> ${record.dateofbirth || "N/A"}</p>
+            <p><strong>Gender:</strong> ${record.gender || "N/A"}</p>
+            <p><strong>Address:</strong> ${record.address || "N/A"}</p>
+        `;
+        document.getElementById("modalDetails").innerHTML = detailHTML;
+
+        document.getElementById("photoModal").style.display = "flex";
+    }
+
+    function closeModal() {
+        document.getElementById("photoModal").style.display = "none";
+    }
+
+    getAadharData();
+</script>
+
+</body>
+</html>
